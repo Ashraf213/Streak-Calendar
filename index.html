@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="The Chain">
+<meta name="theme-color" content="#fbfaf7">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232fa39a'/%3E%3Cpath d='M25 30 L75 70 M75 30 L25 70' stroke='%23e1543f' stroke-width='10' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<title>The Chain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Archivo+Black&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --teal:#2fa39a;
+    --teal-dark:#1f7d76;
+    --ink:#22282c;
+    --paper:#fbfaf7;
+    --line:#dcd8cf;
+    --stripe:#f1efe9;
+    --strike:#e1543f;
+    --strike-2:#c73f2c;
+    --gold:#e0a52c;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    display:flex;
+    justify-content:center;
+    padding: 20px 12px 50px;
+  }
+
+  .board{ width:100%; max-width: 480px; }
+
+  header{
+    display:flex;
+    align-items:baseline;
+    gap: 10px;
+    margin-bottom: 14px;
+    border-bottom: 3px solid var(--ink);
+    padding-bottom: 10px;
+  }
+  .month-word{
+    font-family:'Archivo Black', sans-serif;
+    font-size: 1.7rem;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  .month-word::after{ content: ":"; }
+  #monthLabel{
+    font-family:'Archivo Black', sans-serif;
+    font-size: 1.7rem;
+    color: var(--teal-dark);
+    flex:1;
+  }
+  .nav{ display:flex; gap:6px; }
+  .nav button{
+    background: var(--ink);
+    color: var(--paper);
+    border:none;
+    width: 30px; height:30px;
+    border-radius: 4px;
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size: 1rem;
+    cursor:pointer;
+  }
+  .nav button:active{ transform: scale(0.92); }
+
+  .habit-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom: 16px;
+  }
+  .habit-label{
+    font-size: 0.75rem;
+    font-weight:700;
+    letter-spacing: 1px;
+    color:#8a8577;
+    text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .habit-name{
+    font-family:'Kalam', cursive;
+    font-size: 1.25rem;
+    color: var(--ink);
+    background:none;
+    border:none;
+    border-bottom: 2px solid var(--line);
+    flex:1;
+    padding: 2px 4px;
+    outline:none;
+  }
+  .habit-name:focus{ border-bottom-color: var(--teal); }
+
+  .cal{
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    overflow:hidden;
+  }
+  .weekdays{
+    display:grid;
+    grid-template-columns: repeat(7,1fr);
+    background: var(--teal);
+  }
+  .weekdays div{
+    text-align:center;
+    color:#fff;
+    font-weight:700;
+    font-size: 0.62rem;
+    letter-spacing: 0.5px;
+    padding: 8px 2px;
+    border-right: 1px solid rgba(255,255,255,0.25);
+  }
+  .weekdays div:last-child{ border-right:none; }
+
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(7,1fr);
+  }
+  .cell{
+    position:relative;
+    aspect-ratio: 1/1;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+    display:flex;
+    align-items:flex-start;
+    justify-content:flex-start;
+    cursor:pointer;
+  }
+  .grid .cell:nth-child(7n){ border-right:none; }
+  .cell.weekend-col{ background: var(--stripe); }
+  .cell.pad{ visibility:hidden; cursor:default; background:var(--stripe); }
+  .cell.future{ cursor:default; opacity: 0.4; }
+
+  .daynum{
+    font-size: 0.72rem;
+    font-weight:700;
+    color:#8a8577;
+    padding: 4px 5px;
+    z-index:2;
+    position:relative;
+  }
+  .cell.today .daynum{
+    color:#fff;
+    background: var(--gold);
+    border-radius: 50%;
+    width: 18px; height:18px;
+    display:flex; align-items:center; justify-content:center;
+    padding:0;
+    margin: 3px 0 0 3px;
+    font-size:0.68rem;
+  }
+  .cell.struck .daynum{ color: var(--ink); }
+
+  .cell svg{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    overflow:visible;
+    pointer-events:none;
+    z-index:1;
+  }
+  .cell svg path{
+    fill:none;
+    stroke: var(--strike);
+    stroke-width: 7;
+    stroke-linecap: round;
+  }
+  .cell svg path.shadow{
+    stroke: var(--strike-2);
+    stroke-width: 9;
+    opacity:0.35;
+  }
+  .cell.animating svg path{
+    stroke-dasharray: 140;
+    stroke-dashoffset: 140;
+    animation: strike 0.24s cubic-bezier(.3,.9,.4,1) forwards;
+  }
+  .cell.animating svg path:nth-child(3),
+  .cell.animating svg path:nth-child(4){
+    animation-delay: 0.18s;
+  }
+  @keyframes strike{ to{ stroke-dashoffset: 0; } }
+
+  .stats{
+    margin-top: 20px;
+    display:grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    overflow:hidden;
+  }
+  .stat{
+    text-align:center;
+    padding: 12px 4px;
+    border-right: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .stat:last-child{ border-right:none; }
+  .stat .num{
+    font-family:'Archivo Black', sans-serif;
+    font-size: 1.7rem;
+    color: var(--strike-2);
+    line-height:1;
+  }
+  .stat .lbl{
+    font-size: 0.6rem;
+    font-weight:700;
+    letter-spacing: 0.4px;
+    color:#8a8577;
+    text-transform:uppercase;
+    margin-top: 4px;
+  }
+
+  .heat-wrap{ margin-top: 18px; }
+  .heat-label{
+    font-size: 0.62rem;
+    font-weight:700;
+    color:#8a8577;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    margin-bottom: 6px;
+  }
+  .heat{ display:flex; gap:3px; overflow-x:auto; padding-bottom:4px; }
+  .heat-day{
+    width:8px; height:8px;
+    border-radius: 2px;
+    background: var(--line);
+    flex-shrink:0;
+  }
+  .heat-day.hit{ background: var(--strike); }
+
+  .loading{
+    text-align:center;
+    padding: 40px 0;
+    color:#8a8577;
+    font-size: 0.85rem;
+  }
+
+  footer.hint{
+    text-align:center;
+    margin-top: 14px;
+    font-size: 0.65rem;
+    color:#a8a396;
+  }
+</style>
+</head>
+<body>
+  <div class="board">
+    <header>
+      <span class="month-word">MONTH</span>
+      <span id="monthLabel"></span>
+      <div class="nav">
+        <button id="prevBtn" aria-label="Previous month">‹</button>
+        <button id="nextBtn" aria-label="Next month">›</button>
+      </div>
+    </header>
+
+    <div class="habit-row">
+      <span class="habit-label">Tracking</span>
+      <input id="habitName" class="habit-name" maxlength="40" spellcheck="false" />
+    </div>
+
+    <div id="loading" class="loading">loading…</div>
+
+    <div id="content" style="display:none;">
+      <div class="cal">
+        <div class="weekdays">
+          <div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div>
+        </div>
+        <div class="grid" id="grid"></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="num" id="currentStreak">0</div>
+          <div class="lbl">current streak</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="bestStreak">0</div>
+          <div class="lbl">best streak</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="totalDays">0</div>
+          <div class="lbl">total days</div>
+        </div>
+      </div>
+
+      <div class="heat-wrap">
+        <div class="heat-label">last 90 days</div>
+        <div class="heat" id="heat"></div>
+      </div>
+    </div>
+
+    <footer class="hint">tap a day to strike it off · tap again to undo</footer>
+  </div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'chain-marks';
+  const NAME_KEY = 'chain-habit-name';
+  let marks = {};
+  let habitName = 'Daily Streak';
+  let viewYear, viewMonth;
+
+  const todayD = new Date();
+  const todayKey = fmtKey(todayD);
+
+  const loadingEl = document.getElementById('loading');
+  const contentEl = document.getElementById('content');
+  const gridEl = document.getElementById('grid');
+  const monthLabelEl = document.getElementById('monthLabel');
+  const habitInput = document.getElementById('habitName');
+  const heatEl = document.getElementById('heat');
+
+  function fmtKey(d){
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function parseKey(k){
+    const [y,m,d] = k.split('-').map(Number);
+    return new Date(y, m-1, d);
+  }
+
+  async function loadData(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      marks = raw ? JSON.parse(raw) : {};
+    }catch(e){ marks = {}; }
+    try{
+      const raw2 = localStorage.getItem(NAME_KEY);
+      habitName = raw2 || 'Daily Streak';
+    }catch(e){ habitName = 'Daily Streak'; }
+  }
+  async function saveMarks(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(marks)); }
+    catch(e){ console.error('save failed', e); }
+  }
+  async function saveName(){
+    try{ localStorage.setItem(NAME_KEY, habitName); }
+    catch(e){ console.error('save name failed', e); }
+  }
+
+  function jitter(seed){
+    const x = Math.sin(seed * 999) * 10000;
+    return (x - Math.floor(x));
+  }
+
+  // big, bold X across the whole cell - two confident pen-wobbled strokes
+  function strikeSVG(seed){
+    const f1 = (jitter(seed+1) - 0.5) * 5;
+    const f2 = (jitter(seed+2) - 0.5) * 5;
+    const f3 = (jitter(seed+3) - 0.5) * 5;
+    const f4 = (jitter(seed+4) - 0.5) * 5;
+    return `<svg viewBox="0 0 100 100">
+      <path class="shadow" d="M 8 ${10+f1} C 35 ${32+f2}, 60 ${58+f1}, 92 ${90+f2}"/>
+      <path d="M 8 ${10+f1} C 35 ${32+f2}, 60 ${58+f1}, 92 ${90+f2}"/>
+      <path class="shadow" d="M 92 ${10+f3} C 65 ${32+f4}, 40 ${58+f3}, 8 ${90+f4}"/>
+      <path d="M 92 ${10+f3} C 65 ${32+f4}, 40 ${58+f3}, 8 ${90+f4}"/>
+    </svg>`;
+  }
+
+  function renderMonth(){
+    monthLabelEl.textContent = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-US', { month:'long', year:'numeric' });
+    gridEl.innerHTML = '';
+
+    const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+    const daysInMonth = new Date(viewYear, viewMonth+1, 0).getDate();
+
+    for(let i=0;i<firstDay;i++){
+      const pad = document.createElement('div');
+      pad.className = 'cell pad';
+      gridEl.appendChild(pad);
+    }
+
+    for(let day=1; day<=daysInMonth; day++){
+      const d = new Date(viewYear, viewMonth, day);
+      const key = fmtKey(d);
+      const dow = d.getDay();
+      const isFuture = d > todayD && key !== todayKey;
+      const isToday = key === todayKey;
+      const isStruck = !!marks[key];
+
+      const cell = document.createElement('div');
+      cell.className = 'cell'
+        + (isFuture ? ' future' : '')
+        + (isToday ? ' today' : '')
+        + (isStruck ? ' struck' : '')
+        + ((dow===0||dow===6) ? ' weekend-col' : '');
+      cell.dataset.key = key;
+
+      const num = document.createElement('div');
+      num.className = 'daynum';
+      num.textContent = day;
+      cell.appendChild(num);
+
+      if(isStruck){
+        const wrap = document.createElement('div');
+        wrap.innerHTML = strikeSVG(day + viewMonth*31 + viewYear*400);
+        cell.appendChild(wrap.firstChild);
+      }
+
+      if(!isFuture){
+        cell.addEventListener('click', () => toggleDay(key, day, cell));
+      }
+
+      gridEl.appendChild(cell);
+    }
+
+    updateStats();
+    renderHeat();
+  }
+
+  async function toggleDay(key, dayNum, cell){
+    const willStrike = !marks[key];
+    if(willStrike){
+      marks[key] = true;
+      const wrap = document.createElement('div');
+      wrap.innerHTML = strikeSVG(dayNum + viewMonth*31 + viewYear*400);
+      const svg = wrap.firstChild;
+      cell.appendChild(svg);
+      cell.classList.add('struck', 'animating');
+      setTimeout(()=>cell.classList.remove('animating'), 500);
+    } else {
+      delete marks[key];
+      cell.classList.remove('struck');
+      const svg = cell.querySelector('svg');
+      if(svg) svg.remove();
+    }
+    await saveMarks();
+    updateStats();
+    renderHeat();
+  }
+
+  function updateStats(){
+    const allKeys = Object.keys(marks).sort();
+    document.getElementById('totalDays').textContent = allKeys.length;
+
+    let current = 0;
+    let cursor = new Date(todayD);
+    if(!marks[fmtKey(cursor)]){
+      cursor.setDate(cursor.getDate()-1);
+    }
+    while(marks[fmtKey(cursor)]){
+      current++;
+      cursor.setDate(cursor.getDate()-1);
+    }
+    document.getElementById('currentStreak').textContent = current;
+
+    let best = 0, run = 0, prev = null;
+    for(const k of allKeys){
+      const d = parseKey(k);
+      if(prev){
+        const diff = Math.round((d - prev) / 86400000);
+        run = diff === 1 ? run + 1 : 1;
+      } else {
+        run = 1;
+      }
+      best = Math.max(best, run);
+      prev = d;
+    }
+    document.getElementById('bestStreak').textContent = best;
+  }
+
+  function renderHeat(){
+    heatEl.innerHTML = '';
+    const days = [];
+    for(let i=89; i>=0; i--){
+      const d = new Date(todayD);
+      d.setDate(d.getDate()-i);
+      days.push(d);
+    }
+    for(const d of days){
+      const key = fmtKey(d);
+      const div = document.createElement('div');
+      div.className = 'heat-day' + (marks[key] ? ' hit' : '');
+      div.title = key;
+      heatEl.appendChild(div);
+    }
+    heatEl.scrollLeft = heatEl.scrollWidth;
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    viewMonth--;
+    if(viewMonth < 0){ viewMonth = 11; viewYear--; }
+    renderMonth();
+  });
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    viewMonth++;
+    if(viewMonth > 11){ viewMonth = 0; viewYear++; }
+    renderMonth();
+  });
+
+  let nameDebounce;
+  habitInput.addEventListener('input', (e) => {
+    habitName = e.target.value || 'Daily Streak';
+    clearTimeout(nameDebounce);
+    nameDebounce = setTimeout(saveName, 500);
+  });
+
+  (async function init(){
+    await loadData();
+    habitInput.value = habitName;
+    viewYear = todayD.getFullYear();
+    viewMonth = todayD.getMonth();
+    loadingEl.style.display = 'none';
+    contentEl.style.display = 'block';
+    renderMonth();
+  })();
+})();
+</script>
+</body>
+</html>
